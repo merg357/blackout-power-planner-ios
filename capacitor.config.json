@@ -1,0 +1,8 @@
+{
+  "appId": "com.mergifystudios.blackoutpowerplanner",
+  "appName": "Blackout Power Planner",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

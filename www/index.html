@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blackout Power Planner</title>
+<style>
+/* Mergify Design Standard v1 tokens (kit/web/tokens.css, verbatim values) */
+:root{
+  --bg:#0b1017; --surface:#111927; --surface-1:#16202f; --surface-2:#1b2839; --surface-3:#22334a;
+  --on-surface:#e6eef7; --on-variant:#9db0c5; --outline:#2c3e55;
+  --primary:#2dd4bf; --primary-ink:#062a26; --primary-dim:rgba(45,212,191,.14);
+  --accent-grad:linear-gradient(135deg,#14b8a6,#2dd4bf 55%,#67e8f9);
+  --success:#34d399; --warning:#fbbf24; --danger:#f87171; --danger-dim:rgba(248,113,113,.13);
+  --danger-solid:#d13438; --danger-solid-ink:#ffffff; --scrim:rgba(3,7,12,.62);
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px;
+  --page-pad:var(--sp-4); --tap-min:44px;
+  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-2xl:28px; --r-full:999px;
+  --el-1:0 1px 2px rgba(0,0,0,.35),0 1px 6px rgba(0,0,0,.22);
+  --el-2:0 4px 10px rgba(0,0,0,.38),0 2px 4px rgba(0,0,0,.25);
+  --el-3:0 10px 28px rgba(0,0,0,.5),0 4px 8px rgba(0,0,0,.3);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fs-display:28px; --lh-display:34px; --fs-title:20px; --lh-title:26px;
+  --fs-heading:16px; --lh-heading:22px; --fs-body:15px; --lh-body:21px;
+  --fs-label:13px; --lh-label:18px; --fs-caption:12px; --lh-caption:16px;
+  --dur-1:90ms; --dur-2:160ms; --dur-3:240ms; --dur-4:320ms; --dur-5:480ms;
+  --ease-standard:cubic-bezier(0.2,0,0,1); --ease-emphasized:cubic-bezier(0.2,0,0,1);
+  --ease-emph-decelerate:cubic-bezier(0.05,0.7,0.1,1); --ease-spring:cubic-bezier(0.34,1.35,0.44,1);
+  --nav-h:64px;
+  /* App brand seed (values only): warm amber = stored power / lantern light */
+  --brand:#fbbf24; --brand-ink:#2a1a02; --brand-dim:rgba(251,191,36,.13);
+}
+[data-theme="light"]{
+  --bg:#f4f7fa; --surface:#ffffff; --surface-1:#eef3f8; --surface-2:#e5edf4; --surface-3:#d9e4ef;
+  --on-surface:#12202f; --on-variant:#4d627a; --outline:#c3d2e0;
+  --primary:#0d9488; --primary-ink:#ffffff; --primary-dim:rgba(13,148,136,.12);
+  --brand:#b45309; --brand-ink:#ffffff; --brand-dim:rgba(180,83,9,.12);
+  --scrim:rgba(18,32,47,.45);
+  --el-1:0 1px 2px rgba(18,32,47,.08),0 1px 6px rgba(18,32,47,.06);
+  --el-2:0 4px 10px rgba(18,32,47,.1),0 2px 4px rgba(18,32,47,.07);
+  --el-3:0 10px 28px rgba(18,32,47,.16),0 4px 8px rgba(18,32,47,.09);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; padding:0}
+body{background:var(--bg); color:var(--on-surface); font-family:var(--font); font-size:var(--fs-body); line-height:var(--lh-body); padding-bottom:calc(var(--nav-h) + 12px)}
+button{font-family:var(--font)}
+h1{font-size:var(--fs-display); line-height:var(--lh-display); margin:0}
+h2{font-size:var(--fs-title); line-height:var(--lh-title); margin:0}
+h3{font-size:var(--fs-heading); line-height:var(--lh-heading); margin:0}
+.small{font-size:var(--fs-label); line-height:var(--lh-label)}
+.caption{font-size:var(--fs-caption); line-height:var(--lh-caption); color:var(--on-variant)}
+.muted{color:var(--on-variant)}
+.wrap{max-width:640px; margin:0 auto; padding:var(--sp-4) var(--page-pad) var(--sp-6)}
+.view{display:none}
+.view.active{display:block; animation:vin var(--dur-3) var(--ease-emph-decelerate)}
+@keyframes vin{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+header.appbar{position:sticky; top:0; z-index:20; background:var(--bg); padding:var(--sp-3) var(--page-pad) var(--sp-2); border-bottom:1px solid var(--outline)}
+.appbar .row{display:flex; align-items:center; gap:var(--sp-3); max-width:640px; margin:0 auto}
+.boltmark{width:38px; height:38px; border-radius:var(--r-md); background:var(--brand-dim); display:flex; align-items:center; justify-content:center; flex:0 0 auto}
+.boltmark svg{width:22px; height:22px}
+.appbar .t{flex:1; min-width:0}
+.appbar .t .name{font-size:var(--fs-heading); font-weight:700; line-height:var(--lh-heading); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.appbar .t .sub{font-size:var(--fs-caption); color:var(--on-variant)}
+.prochip{border:1px solid var(--brand); color:var(--brand); background:var(--brand-dim); border-radius:var(--r-full); padding:6px 12px; font-size:var(--fs-label); font-weight:700; min-height:36px; cursor:pointer}
+.prochip.owned{border-color:var(--success); color:var(--success); background:rgba(52,211,153,.12); cursor:default}
+.card{background:var(--surface); border:1px solid var(--outline); border-radius:var(--r-lg); padding:var(--sp-4); margin:0 0 var(--sp-3); box-shadow:var(--el-1)}
+.card.flat{box-shadow:none}
+.hero{background:linear-gradient(160deg,var(--surface-2),var(--surface)); border:1px solid var(--outline); border-radius:var(--r-xl); padding:var(--sp-5); margin:0 0 var(--sp-3); box-shadow:var(--el-2)}
+.hero .big{font-size:40px; line-height:44px; font-weight:800; letter-spacing:-.5px}
+.hero .unit{font-size:var(--fs-heading); color:var(--on-variant); font-weight:600}
+.pill{display:inline-block; border-radius:var(--r-full); padding:2px 10px; font-size:var(--fs-caption); font-weight:700; letter-spacing:.2px}
+.pill.ok{background:rgba(52,211,153,.14); color:var(--success)}
+.pill.tight{background:var(--brand-dim); color:var(--brand)}
+.pill.over{background:var(--danger-dim); color:var(--danger)}
+.pill.info{background:var(--primary-dim); color:var(--primary)}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-3)}
+.stat{background:var(--surface-1); border:1px solid var(--outline); border-radius:var(--r-md); padding:var(--sp-3)}
+.stat .v{font-size:var(--fs-title); font-weight:800; line-height:var(--lh-title)}
+.stat .k{font-size:var(--fs-caption); color:var(--on-variant)}
+.bar{height:10px; border-radius:var(--r-full); background:var(--surface-3); overflow:hidden; margin:var(--sp-2) 0}
+.bar > i{display:block; height:100%; background:var(--accent-grad); border-radius:var(--r-full); transition:width var(--dur-4) var(--ease-standard)}
+.bar.warn > i{background:linear-gradient(135deg,#f59e0b,#fbbf24)}
+.bar.over > i{background:linear-gradient(135deg,#d13438,#f87171)}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:var(--sp-2); min-height:var(--tap-min); padding:10px 18px; border-radius:var(--r-full); border:1px solid var(--outline); background:var(--surface-2); color:var(--on-surface); font-size:var(--fs-body); font-weight:600; cursor:pointer; transition:transform var(--dur-1) var(--ease-standard), opacity var(--dur-2)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--brand); border-color:var(--brand); color:var(--brand-ink)}
+.btn.teal{background:var(--primary); border-color:var(--primary); color:var(--primary-ink)}
+.btn.block{display:flex; width:100%}
+.btn[disabled]{opacity:.45; cursor:not-allowed}
+.btn.ghost{background:transparent}
+.iconbtn{width:40px; height:40px; border-radius:var(--r-full); border:1px solid var(--outline); background:var(--surface-2); color:var(--on-surface); font-size:18px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto}
+.rowflex{display:flex; align-items:center; gap:var(--sp-3)}
+.spacer{flex:1}
+.loadrow{display:flex; gap:var(--sp-3); padding:var(--sp-3) 0; border-bottom:1px solid var(--outline)}
+.loadrow:last-child{border-bottom:none}
+.loadrow .nm{font-weight:600}
+.qtyctrl{display:flex; align-items:center; gap:var(--sp-2)}
+.qtyctrl button{width:36px; height:36px; border-radius:var(--r-full); border:1px solid var(--outline); background:var(--surface-2); color:var(--on-surface); font-size:17px; cursor:pointer}
+.qtyctrl .q{min-width:22px; text-align:center; font-weight:700}
+.tag{font-size:var(--fs-caption); border-radius:var(--r-full); padding:1px 8px; border:1px solid var(--outline); color:var(--on-variant)}
+.tag.ess{color:var(--primary); border-color:var(--primary)}
+.tag.pro{color:var(--brand); border-color:var(--brand)}
+label.flabel{display:block; font-size:var(--fs-label); font-weight:600; color:var(--on-variant); margin:var(--sp-3) 0 var(--sp-1)}
+input[type=text],input[type=number],select{width:100%; min-height:var(--tap-min); padding:10px 12px; border-radius:var(--r-md); border:1px solid var(--outline); background:var(--surface-1); color:var(--on-surface); font-size:var(--fs-body); font-family:var(--font)}
+input:focus,select:focus{outline:2px solid var(--primary); outline-offset:0}
+.seg{display:flex; background:var(--surface-1); border:1px solid var(--outline); border-radius:var(--r-full); padding:3px; gap:3px}
+.seg button{flex:1; min-height:40px; border:none; border-radius:var(--r-full); background:transparent; color:var(--on-variant); font-size:var(--fs-label); font-weight:700; cursor:pointer; padding:6px 4px}
+.seg button.on{background:var(--surface-3); color:var(--on-surface)}
+.chips{display:flex; flex-wrap:wrap; gap:var(--sp-2); margin:var(--sp-2) 0}
+.chip{border:1px solid var(--outline); background:var(--surface-1); color:var(--on-surface); border-radius:var(--r-full); padding:8px 14px; min-height:40px; font-size:var(--fs-label); font-weight:600; cursor:pointer}
+.chip.on{border-color:var(--brand); color:var(--brand); background:var(--brand-dim)}
+nav.bottom{position:fixed; left:0; right:0; bottom:0; height:var(--nav-h); background:var(--surface); border-top:1px solid var(--outline); display:flex; z-index:30; padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button{flex:1; background:none; border:none; color:var(--on-variant); font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; min-height:var(--nav-h)}
+nav.bottom button svg{width:22px; height:22px}
+nav.bottom button.on{color:var(--brand)}
+.sheet{position:fixed; inset:0; z-index:40; display:none}
+.sheet.open{display:block}
+.sheet .scrim{position:absolute; inset:0; background:var(--scrim)}
+.sheet .panel{position:absolute; left:0; right:0; bottom:0; max-height:86vh; overflow:auto; background:var(--surface); border-radius:var(--r-2xl) var(--r-2xl) 0 0; padding:var(--sp-4); animation:up var(--dur-4) var(--ease-emph-decelerate)}
+@keyframes up{from{transform:translateY(24px); opacity:.4} to{transform:none; opacity:1}}
+.libitem{display:flex; align-items:center; gap:var(--sp-3); width:100%; text-align:left; background:var(--surface-1); border:1px solid var(--outline); border-radius:var(--r-md); padding:var(--sp-3); margin:0 0 var(--sp-2); color:var(--on-surface); cursor:pointer; min-height:56px}
+.libitem .nm{font-weight:600}
+.warnbox{border:1px solid var(--warning); background:rgba(251,191,36,.08); border-radius:var(--r-md); padding:var(--sp-3); margin:0 0 var(--sp-2)}
+.warnbox.red{border-color:var(--danger); background:var(--danger-dim)}
+.safety{border:1px solid var(--danger); border-radius:var(--r-lg); padding:var(--sp-4); background:var(--surface)}
+.safety h3{color:var(--danger)}
+.promo{border:1px solid var(--brand); border-radius:var(--r-lg); padding:var(--sp-4); background:linear-gradient(160deg,var(--brand-dim),transparent)}
+.urltext{font-weight:700; color:var(--brand); word-break:break-all; user-select:text}
+.shedstep{display:flex; gap:var(--sp-3); padding:var(--sp-3) 0; border-bottom:1px solid var(--outline)}
+.shedstep:last-child{border-bottom:none}
+.shednum{width:28px; height:28px; border-radius:var(--r-full); background:var(--brand-dim); color:var(--brand); font-weight:800; display:flex; align-items:center; justify-content:center; flex:0 0 auto}
+details.math{border:1px solid var(--outline); border-radius:var(--r-md); padding:var(--sp-3); margin:0 0 var(--sp-2); background:var(--surface-1)}
+details.math summary{cursor:pointer; font-weight:700; min-height:32px}
+.kv{display:flex; justify-content:space-between; gap:var(--sp-3); padding:6px 0; border-bottom:1px dashed var(--outline)}
+.kv:last-child{border-bottom:none}
+.kv b{text-align:right}
+.toast{position:fixed; left:50%; bottom:calc(var(--nav-h) + 18px); transform:translateX(-50%); background:var(--surface-3); color:var(--on-surface); padding:10px 18px; border-radius:var(--r-full); box-shadow:var(--el-3); font-size:var(--fs-label); font-weight:600; z-index:60; opacity:0; pointer-events:none; transition:opacity var(--dur-2)}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+  .view.active{animation:none}
+}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="row">
+    <div class="boltmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2z" fill="#fbbf24"/></svg></div>
+    <div class="t">
+      <div class="name">Blackout Power Planner</div>
+      <div class="sub" id="hdrProfile">My Home</div>
+    </div>
+    <button class="prochip" id="hdrPro">PRO · $0.99</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ HOME ============ -->
+  <section class="view active" id="view-home">
+    <div class="hero">
+      <div class="small muted" id="heroSrcName">No power source yet</div>
+      <div style="margin:6px 0 2px"><span class="big" id="heroRuntime">—</span> <span class="unit" id="heroUnit"></span></div>
+      <div class="small" id="heroSub">Add your loads and a power source to see how long you can run.</div>
+      <div style="margin-top:10px"><span class="pill info" id="heroPill" style="display:none"></span></div>
+      <div class="bar" id="heroBarWrap" style="display:none"><i id="heroBar" style="width:0%"></i></div>
+      <div class="caption" id="heroBarCap"></div>
+    </div>
+    <div class="grid2">
+      <div class="stat"><div class="v" id="stAvgW">—</div><div class="k">Avg load (24 h pattern)</div></div>
+      <div class="stat"><div class="v" id="stPeakW">—</div><div class="k">Peak / surge demand</div></div>
+      <div class="stat"><div class="v" id="stDailyWh">—</div><div class="k">Energy per day</div></div>
+      <div class="stat"><div class="v" id="stLoads">0</div><div class="k">Loads in this plan</div></div>
+    </div>
+    <div style="height:12px"></div>
+    <div id="homeWarn"></div>
+    <button class="btn primary block" data-goto="loads">Add / edit loads</button>
+    <div style="height:8px"></div>
+    <button class="btn block" data-goto="power">Set up power source</button>
+    <div style="height:8px"></div>
+    <button class="btn block" data-goto="plan">See the full plan</button>
+    <p class="caption" style="margin-top:14px">Planning estimates from published manufacturer &amp; DOE figures — your appliance labels and generator manual beat any table. See “How the math works” under More.</p>
+  </section>
+
+  <!-- ============ LOADS ============ -->
+  <section class="view" id="view-loads">
+    <h2>Your loads</h2>
+    <p class="small muted" style="margin:4px 0 12px">What you actually need to run when the grid is down. Watts are typical running watts; cycling loads (fridge, pumps) use a duty cycle, so the daily energy is honest.</p>
+    <div class="card" id="loadList"></div>
+    <button class="btn primary block" id="btnAddLib">+ Add from appliance library</button>
+    <div style="height:8px"></div>
+    <button class="btn block" id="btnAddCustom">+ Custom appliance</button>
+  </section>
+
+  <!-- ============ POWER ============ -->
+  <section class="view" id="view-power">
+    <h2>Power source</h2>
+    <p class="small muted" style="margin:4px 0 12px">One source per plan. Have both a generator and a battery station? Pro lets you keep a plan for each.</p>
+    <div class="seg" id="srcSeg" role="tablist">
+      <button data-kind="gen" class="on">Fuel generator</button>
+      <button data-kind="bat">Battery station</button>
+    </div>
+    <div id="genForm">
+      <label class="flabel">Name</label>
+      <input type="text" id="gName" placeholder="e.g. 5,000 W portable in the garage">
+      <div class="grid2">
+        <div><label class="flabel">Generator type</label>
+          <select id="gType"><option value="inverter">Inverter (throttles down)</option><option value="conventional">Conventional (fixed RPM)</option></select></div>
+        <div><label class="flabel">Fuel</label>
+          <select id="gFuel"><option value="gasoline">Gasoline</option><option value="propane">Propane</option><option value="diesel">Diesel</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label class="flabel">Running watts (rated)</label><input type="number" id="gRated" inputmode="numeric" min="0"></div>
+        <div><label class="flabel">Surge / peak watts</label><input type="number" id="gSurge" inputmode="numeric" min="0"></div>
+      </div>
+      <div class="grid2">
+        <div><label class="flabel">Tank size (gal)</label><input type="number" id="gTank" inputmode="decimal" min="0" step="0.1"></div>
+        <div><label class="flabel">Run hours per day</label><input type="number" id="gRunHrs" inputmode="decimal" min="1" max="24" step="0.5"></div>
+      </div>
+      <label class="flabel">Fuel price ($ / gal) — for cost projections</label>
+      <input type="number" id="gPrice" inputmode="decimal" min="0" step="0.05">
+      <p class="caption">Fuel burn is estimated from load, not a flat rate — a generator sipping at 25% load burns far less per hour than at full throttle. Dual-fuel units usually make ~10% less power on propane: lower the rated watts to match your manual.</p>
+    </div>
+    <div id="batForm" style="display:none">
+      <label class="flabel">Name</label>
+      <input type="text" id="bName" placeholder="e.g. 2 kWh power station">
+      <div class="grid2">
+        <div><label class="flabel">Capacity (Wh)</label><input type="number" id="bWh" inputmode="numeric" min="0"></div>
+        <div><label class="flabel">Battery chemistry</label>
+          <select id="bChem"><option value="lfp">LiFePO₄</option><option value="liion">Lithium-ion</option><option value="lead">Lead-acid / AGM</option><option value="custom">Custom</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label class="flabel">Inverter output (W)</label><input type="number" id="bInv" inputmode="numeric" min="0"></div>
+        <div><label class="flabel">Inverter surge (W)</label><input type="number" id="bInvSurge" inputmode="numeric" min="0"></div>
+      </div>
+      <div class="grid2">
+        <div><label class="flabel">Usable depth of discharge %</label><input type="number" id="bDod" inputmode="numeric" min="10" max="100"></div>
+        <div><label class="flabel">Inverter efficiency %</label><input type="number" id="bEff" inputmode="numeric" min="50" max="100"></div>
+      </div>
+      <h3 style="margin-top:18px">Solar input (optional)</h3>
+      <div class="grid2">
+        <div><label class="flabel">Panel watts</label><input type="number" id="bSolarW" inputmode="numeric" min="0"></div>
+        <div><label class="flabel">Sun hours / day</label><input type="number" id="bSunHrs" inputmode="decimal" min="0" max="14" step="0.5"></div>
+      </div>
+      <p class="caption">Runtime uses <b>usable</b> energy — nameplate Wh × depth of discharge × inverter efficiency — never the naive Wh ÷ W. Solar is credited at 80% of panel rating (heat, angle and controller losses).</p>
+    </div>
+    <div style="height:14px"></div>
+    <button class="btn primary block" id="btnSaveSrc">Save power source</button>
+  </section>
+
+  <!-- ============ PLAN ============ -->
+  <section class="view" id="view-plan">
+    <h2>Your outage plan</h2>
+    <p class="small muted" style="margin:4px 0 12px" id="planFor">—</p>
+    <div id="planBody"></div>
+    <div class="safety">
+      <h3>Generator safety — read this first</h3>
+      <p class="small" style="margin:8px 0">Generators produce carbon monoxide — an odorless, colorless gas that kills. Per the U.S. Consumer Product Safety Commission and CDC:</p>
+      <ul class="small" style="margin:6px 0 6px 18px; padding:0">
+        <li>Run generators <b>outdoors only</b>, at least <b>20 feet</b> from the house, exhaust pointed away from windows, doors and vents.</li>
+        <li><b>Never</b> run one in a garage, carport, basement or enclosed porch — even with the door open.</li>
+        <li>Install battery-powered CO alarms on every level of your home and test them before storm season.</li>
+        <li>Let the engine cool before refueling, keep fuel stored outside living areas, and never backfeed through a dryer outlet — use a transfer switch or plug appliances in directly.</li>
+      </ul>
+      <p class="caption">Planning and education tool only — not an electrical design. When in doubt, a licensed electrician sizes the real thing.</p>
+    </div>
+    <div style="height:12px"></div>
+    <div class="promo">
+      <h3>Your plan has gaps. The Blackout Bible fills them.</h3>
+      <p class="small" style="margin:8px 0">Power is one chapter. Water, food, heat, light, communications and the first 72 hours — the complete household blackout playbook, built for Florida storm country.</p>
+      <p class="small" style="margin:0">Find it at<br><span class="urltext">biowellsolutions.com/blackoutbible</span></p>
+    </div>
+    <div style="height:12px"></div>
+    <button class="btn primary block" id="btnExport">Export printable plan</button>
+    <p class="caption" id="exportNote" style="margin-top:8px"></p>
+  </section>
+
+  <!-- ============ MORE ============ -->
+  <section class="view" id="view-more">
+    <h2>More</h2>
+    <div style="height:10px"></div>
+    <div class="card">
+      <h3>Home profiles</h3>
+      <p class="small muted" style="margin:4px 0 10px">A profile = one home, its loads, its power source.</p>
+      <div id="profileList"></div>
+      <button class="btn block" id="btnNewProfile" style="margin-top:10px">+ New profile</button>
+    </div>
+    <div class="card" id="proCard">
+      <h3>Blackout Pro</h3>
+      <p class="small" id="proStatus" style="margin:6px 0">—</p>
+      <ul class="small" style="margin:6px 0 10px 18px; padding:0">
+        <li>Unlimited home profiles</li>
+        <li>Full appliance library (45+ loads, incl. central A/C, EV charging, pool pumps)</li>
+        <li>Fuel-cost projections for 24 / 48 / 72-hour outages</li>
+        <li>Shed-first planner — what to drop, in what order, to hit your target runtime</li>
+        <li>Printable outage plan export</li>
+      </ul>
+      <button class="btn primary block" id="btnBuy">Unlock Pro</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost block" id="btnRestore">Restore purchase</button>
+      <p class="caption" id="billingNote" style="margin-top:8px"></p>
+    </div>
+    <div class="card">
+      <h3>How the math works</h3>
+      <p class="small muted" style="margin:4px 0 10px">No black boxes. Every number in this app comes from one of these published methods — tap to read.</p>
+      <div id="mathDocs"></div>
+    </div>
+    <div class="card">
+      <h3>Appearance</h3>
+      <div class="rowflex" style="margin-top:8px">
+        <span class="small">Light theme</span><span class="spacer"></span>
+        <button class="chip" id="themeToggle">Off</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>About &amp; privacy</h3>
+      <p class="small" style="margin:6px 0">Blackout Power Planner by Mergify Studios. Everything is stored only on this device — no account, no analytics, no data ever leaves the phone. Estimates are for household planning and education; they are not an electrical design, engineering advice, or a guarantee of equipment performance.</p>
+      <button class="btn ghost block" id="btnReset">Erase all my data</button>
+    </div>
+  </section>
+</main>
+
+<!-- library sheet -->
+<div class="sheet" id="libSheet">
+  <div class="scrim" data-close="libSheet"></div>
+  <div class="panel">
+    <div class="rowflex"><h3>Add an appliance</h3><span class="spacer"></span><button class="iconbtn" data-close="libSheet" aria-label="Close">×</button></div>
+    <p class="caption" style="margin:6px 0 10px">Typical running watts with the published range. Your nameplate wins — edit any load after adding.</p>
+    <div id="libList"></div>
+  </div>
+</div>
+
+<!-- load edit sheet -->
+<div class="sheet" id="editSheet">
+  <div class="scrim" data-close="editSheet"></div>
+  <div class="panel">
+    <div class="rowflex"><h3 id="editTitle">Edit load</h3><span class="spacer"></span><button class="iconbtn" data-close="editSheet" aria-label="Close">×</button></div>
+    <label class="flabel">Name</label><input type="text" id="eName">
+    <div class="grid2">
+      <div><label class="flabel">Running watts</label><input type="number" id="eRun" inputmode="numeric" min="0"></div>
+      <div><label class="flabel">Surge / starting watts</label><input type="number" id="eSurge" inputmode="numeric" min="0"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="flabel">Duty cycle % (cycling loads)</label><input type="number" id="eDuty" inputmode="numeric" min="1" max="100"></div>
+      <div><label class="flabel">Hours used per day</label><input type="number" id="eHrs" inputmode="decimal" min="0" max="24" step="0.5"></div>
+    </div>
+    <label class="flabel">Priority (drives the shed-first order)</label>
+    <select id="ePri"><option value="essential">Essential — keep at all costs</option><option value="comfort">Comfort — shed late</option><option value="optional">Optional — shed first</option></select>
+    <div style="height:14px"></div>
+    <button class="btn primary block" id="btnEditSave">Save load</button>
+    <div style="height:8px"></div>
+    <button class="btn ghost block" id="btnEditDelete" style="color:var(--danger)">Remove from plan</button>
+  </div>
+</div>
+
+<nav class="bottom" id="bottomNav">
+  <button data-goto="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+  <button data-goto="loads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2z"/></svg>Loads</button>
+  <button data-goto="power"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M22 11v3"/><path d="M6 11.5v2M10 11.5v2"/></svg>Power</button>
+  <button data-goto="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Plan</button>
+  <button data-goto="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Appliance library =================
+   run/lo/hi = typical running watts + published range; surge = starting watts
+   for motor/compressor loads; duty = fraction of its on-time actually drawing
+   (cycling); hrs = typical hours used per day in an outage.
+   Sources: U.S. DOE "Estimating Appliance and Home Electronic Energy Use"
+   wattage table; SCE appliance ratings; manufacturer spec sheets. See
+   "How the math works" in-app and BUILD-RECORD.md for the source list. */
+const LIB = [
+ // ---- free core ----
+ {id:"fridge",   n:"Refrigerator",            run:150, lo:100, hi:250, surge:900,  duty:40, hrs:24,  cat:"Kitchen",   pri:"essential"},
+ {id:"freezer-c",n:"Chest freezer",           run:100, lo:80,  hi:150, surge:700,  duty:40, hrs:24,  cat:"Kitchen",   pri:"essential"},
+ {id:"freezer-u",n:"Upright freezer",         run:130, lo:100, hi:180, surge:800,  duty:42, hrs:24,  cat:"Kitchen",   pri:"essential"},
+ {id:"led",      n:"LED light bulb",          run:10,  lo:6,   hi:15,  surge:10,   duty:100,hrs:6,   cat:"Lighting",  pri:"essential"},
+ {id:"router",   n:"Wi-Fi router + modem",    run:10,  lo:5,   hi:20,  surge:10,   duty:100,hrs:24,  cat:"Comms",     pri:"essential"},
+ {id:"phone",    n:"Phone charger",           run:10,  lo:5,   hi:25,  surge:10,   duty:100,hrs:4,   cat:"Comms",     pri:"comfort"},
+ {id:"cpap",     n:"CPAP machine",            run:50,  lo:30,  hi:90,  surge:50,   duty:100,hrs:8,   cat:"Medical",   pri:"essential"},
+ {id:"tv",       n:"TV (flat screen)",        run:120, lo:80,  hi:200, surge:120,  duty:100,hrs:5,   cat:"Living",    pri:"comfort"},
+ {id:"laptop",   n:"Laptop",                  run:50,  lo:30,  hi:90,  surge:50,   duty:100,hrs:6,   cat:"Work",      pri:"comfort"},
+ {id:"ceilingfan",n:"Ceiling fan",            run:75,  lo:65,  hi:175, surge:150,  duty:100,hrs:8,   cat:"Cooling",   pri:"comfort"},
+ {id:"boxfan",   n:"Box / window fan",        run:100, lo:55,  hi:250, surge:200,  duty:100,hrs:8,   cat:"Cooling",   pri:"comfort"},
+ {id:"winac",    n:"Window A/C (10,000 BTU)", run:950, lo:800, hi:1200,surge:1800, duty:70, hrs:8,   cat:"Cooling",   pri:"comfort"},
+ {id:"microwave",n:"Microwave",               run:1200,lo:750, hi:1500,surge:1200, duty:100,hrs:0.5, cat:"Kitchen",   pri:"comfort"},
+ {id:"coffee",   n:"Coffee maker",            run:1050,lo:900, hi:1200,surge:1050, duty:100,hrs:0.5, cat:"Kitchen",   pri:"optional"},
+ {id:"sump",     n:"Sump pump (⅓ HP)",        run:800, lo:500, hi:1100,surge:2100, duty:15, hrs:24,  cat:"Water",     pri:"essential"},
+ {id:"well",     n:"Well pump (½ HP)",        run:1000,lo:750, hi:1500,surge:3000, duty:20, hrs:24,  cat:"Water",     pri:"essential"},
+ {id:"furnace",  n:"Furnace blower (gas heat)",run:600, lo:300, hi:900, surge:1200, duty:50, hrs:24,  cat:"Heating",   pri:"essential"},
+ {id:"heater",   n:"Space heater",            run:1500,lo:750, hi:1500,surge:1500, duty:100,hrs:6,   cat:"Heating",   pri:"optional"},
+ {id:"washer",   n:"Clothes washer",          run:425, lo:350, hi:500, surge:1200, duty:100,hrs:1,   cat:"Laundry",   pri:"comfort"},
+ {id:"waterheat",n:"Electric water heater",   run:4500,lo:4500,hi:5500,surge:4500, duty:25, hrs:24,  cat:"Water",     pri:"comfort"},
+ // ---- Pro library ----
+ {id:"centralac",n:"Central A/C (3 ton)",     run:3500,lo:2800,hi:4500,surge:12000,duty:60, hrs:10,  cat:"Cooling",   pri:"comfort",  pro:1, note:"Starting surge is very high (locked-rotor amps) — most portable generators cannot start a central A/C without a soft-start kit."},
+ {id:"o2conc",   n:"Oxygen concentrator",     run:350, lo:300, hi:600, surge:350,  duty:100,hrs:24,  cat:"Medical",   pri:"essential",pro:1},
+ {id:"minifridge",n:"Mini fridge",            run:85,  lo:50,  hi:120, surge:500,  duty:40, hrs:24,  cat:"Kitchen",   pri:"comfort",  pro:1},
+ {id:"fridge2",  n:"Garage / second refrigerator",run:150,lo:100,hi:250,surge:900, duty:40, hrs:24,  cat:"Kitchen",   pri:"comfort",  pro:1},
+ {id:"dishwasher",n:"Dishwasher",            run:1500,lo:1200,hi:2400,surge:1500, duty:100,hrs:1,   cat:"Kitchen",   pri:"optional", pro:1},
+ {id:"oven",     n:"Electric range / oven",   run:3000,lo:2000,hi:5000,surge:3000, duty:100,hrs:1,   cat:"Kitchen",   pri:"optional", pro:1},
+ {id:"toasteroven",n:"Toaster oven",          run:1225,lo:1100,hi:1400,surge:1225, duty:100,hrs:0.5, cat:"Kitchen",   pri:"optional", pro:1},
+ {id:"dryer-e",  n:"Electric clothes dryer",  run:3400,lo:1800,hi:5000,surge:3400, duty:100,hrs:1,   cat:"Laundry",   pri:"optional", pro:1},
+ {id:"dryer-g",  n:"Gas clothes dryer",       run:300, lo:200, hi:500, surge:600,  duty:100,hrs:1,   cat:"Laundry",   pri:"optional", pro:1},
+ {id:"hairdryer",n:"Hair dryer",              run:1500,lo:1200,hi:1875,surge:1500, duty:100,hrs:0.25,cat:"Bath",      pri:"optional", pro:1},
+ {id:"iron",     n:"Clothes iron",            run:1400,lo:1000,hi:1800,surge:1400, duty:100,hrs:0.3, cat:"Laundry",   pri:"optional", pro:1},
+ {id:"vacuum",   n:"Vacuum cleaner",          run:1200,lo:1000,hi:1440,surge:1800, duty:100,hrs:0.5, cat:"Cleaning",  pri:"optional", pro:1},
+ {id:"dehumid",  n:"Dehumidifier",            run:785, lo:400, hi:800, surge:1200, duty:50, hrs:24,  cat:"Comfort",   pri:"comfort",  pro:1},
+ {id:"gamingpc", n:"Gaming PC",               run:400, lo:250, hi:650, surge:400,  duty:100,hrs:5,   cat:"Work",      pri:"optional", pro:1},
+ {id:"desktop",  n:"Desktop PC + monitor",    run:270, lo:150, hi:400, surge:270,  duty:100,hrs:6,   cat:"Work",      pri:"comfort",  pro:1},
+ {id:"console",  n:"Game console",            run:150, lo:90,  hi:220, surge:150,  duty:100,hrs:4,   cat:"Living",    pri:"optional", pro:1},
+ {id:"poolpump", n:"Pool pump",               run:1500,lo:1000,hi:2500,surge:4500, duty:100,hrs:8,   cat:"Outdoors",  pri:"optional", pro:1},
+ {id:"hottub",   n:"Hot tub / spa",           run:3500,lo:1500,hi:6000,surge:5000, duty:40, hrs:24,  cat:"Outdoors",  pri:"optional", pro:1},
+ {id:"ev1",      n:"EV charging — Level 1",   run:1440,lo:1200,hi:1900,surge:1440, duty:100,hrs:8,   cat:"Vehicle",   pri:"optional", pro:1},
+ {id:"ev2",      n:"EV charging — Level 2",   run:7200,lo:3800,hi:9600,surge:7200, duty:100,hrs:5,   cat:"Vehicle",   pri:"optional", pro:1},
+ {id:"compressor",n:"Air compressor (1½ HP)", run:1500,lo:1100,hi:1800,surge:4500, duty:20, hrs:4,   cat:"Tools",     pri:"optional", pro:1},
+ {id:"saw",      n:"Circular saw",            run:1200,lo:900, hi:1500,surge:2400, duty:100,hrs:0.5, cat:"Tools",     pri:"optional", pro:1},
+ {id:"garage",   n:"Garage door opener",      run:300, lo:200, hi:500, surge:600,  duty:100,hrs:0.2, cat:"Home",      pri:"comfort",  pro:1},
+ {id:"aquarium", n:"Aquarium (pump + heater)",run:100, lo:50,  hi:300, surge:150,  duty:100,hrs:24,  cat:"Pets",      pri:"comfort",  pro:1},
+ {id:"blanket",  n:"Electric blanket",        run:100, lo:60,  hi:180, surge:100,  duty:100,hrs:8,   cat:"Heating",   pri:"comfort",  pro:1},
+ {id:"security", n:"Security cameras / NVR",  run:25,  lo:10,  hi:50,  surge:25,   duty:100,hrs:24,  cat:"Comms",     pri:"comfort",  pro:1},
+ {id:"starlink", n:"Satellite internet dish", run:50,  lo:40,  hi:75,  surge:75,   duty:100,hrs:24,  cat:"Comms",     pri:"comfort",  pro:1},
+ {id:"toolchg",  n:"Power-tool battery chargers",run:100,lo:50, hi:200, surge:100,  duty:100,hrs:3,   cat:"Tools",     pri:"optional", pro:1}
+];
+const LIBBY = {}; LIB.forEach(a=>LIBBY[a.id]=a);
+
+/* ================= State ================= */
+const LSKEY = "bpp_v1";
+let S = null;
+function defaultSource(){ return {kind:"gen", name:"", genType:"inverter", fuel:"gasoline", ratedW:5000, surgeW:6250, tankGal:4, price:3.60, runHrs:12,
+  wh:2048, invW:2000, invSurgeW:4000, chem:"lfp", dod:90, eff:88, solarW:0, sunHrs:5}; }
+function newProfile(name){ return {id:"p"+Date.now().toString(36), name:name||"My Home", source:defaultSource(), loads:[
+  {lid:"fridge", name:"Refrigerator", qty:1, run:150, surge:900, duty:40, hrs:24, pri:"essential"},
+  {lid:"led", name:"LED light bulb", qty:4, run:10, surge:10, duty:100, hrs:6, pri:"essential"},
+  {lid:"router", name:"Wi-Fi router + modem", qty:1, run:10, surge:10, duty:100, hrs:24, pri:"essential"},
+  {lid:"phone", name:"Phone charger", qty:2, run:10, surge:10, duty:100, hrs:4, pri:"comfort"}
+]}; }
+function load(){
+  try{ const raw = localStorage.getItem(LSKEY); if(raw){ S = JSON.parse(raw); if(S && S.profiles && S.profiles.length) return; } }catch(e){}
+  S = {profiles:[newProfile("My Home")], active:null, pro:false, theme:"dark"};
+  S.active = S.profiles[0].id; save();
+}
+function save(){ try{ localStorage.setItem(LSKEY, JSON.stringify(S)); }catch(e){} }
+function prof(){ return S.profiles.find(p=>p.id===S.active) || S.profiles[0]; }
+function isPro(){ return !!S.pro || (window.__billing && window.__billing.owned); }
+
+/* ================= Engine =================
+   Fuel model (published fit to Honda + Champion manufacturer figures,
+   WattFort method): gal/hr = a*ratedKW + b*loadKW, gasoline.
+   inverter: a=.031 b=.126 | conventional: a=.048 b=.130
+   Validated vs Honda EU2200i published: rated 1.8kW -> model 0.283 vs
+   0.297 gal/hr actual; 25% load -> 0.113 vs 0.117. Fuel density factors
+   from EIA BTU content: propane x1.31, diesel x0.80. */
+const FUEL_A = {inverter:0.031, conventional:0.048};
+const FUEL_B = {inverter:0.126, conventional:0.130};
+const FUEL_F = {gasoline:1.0, propane:1.31, diesel:0.80};
+const CHEM = {lfp:{dod:90,label:"LiFePO₄"}, liion:{dod:80,label:"Lithium-ion"}, lead:{dod:50,label:"Lead-acid / AGM"}, custom:{dod:90,label:"Custom"}};
+
+function loadTotals(p){
+  let runW=0, dailyWh=0, peakExtra=0, count=0;
+  p.loads.forEach(L=>{
+    const q=L.qty||1; count+=q;
+    runW += L.run*q;
+    dailyWh += L.run*(L.duty/100)*L.hrs*q;
+    if(L.surge>L.run) peakExtra = Math.max(peakExtra, L.surge-L.run);
+  });
+  return {runW, dailyWh, avgW: dailyWh/24, peakW: runW+peakExtra, count};
+}
+function gphFor(src, loadKW){
+  const a=FUEL_A[src.genType]||FUEL_A.inverter, b=FUEL_B[src.genType]||FUEL_B.inverter;
+  return (FUEL_F[src.fuel]||1) * (a*(src.ratedW/1000) + b*Math.max(0,loadKW));
+}
+function compute(p){
+  const t = loadTotals(p), src = p.source, out = {t, src, warnings:[]};
+  if(!p.loads.length){ out.empty=true; return out; }
+  if(src.kind==="gen"){
+    const runHrs = Math.min(24, Math.max(1, src.runHrs||24));
+    const dayKW = (t.dailyWh/1000)/runHrs;                 // avg kW while generator runs
+    const gph = gphFor(src, dayKW);
+    out.kind="gen"; out.runHrs=runHrs; out.loadKW=dayKW;
+    out.gph=gph; out.gphLo=gph*0.85; out.gphHi=gph*1.15;
+    out.hrsPerTank = src.tankGal/gph;
+    out.daysPerTank = out.hrsPerTank/runHrs;
+    out.fuelPerDay = gph*runHrs;
+    out.fuel72 = out.fuelPerDay*3;
+    out.costDay = out.fuelPerDay*(src.price||0); out.cost72 = out.costDay*3;
+    out.runtimeHrs = out.daysPerTank*24;                    // calendar hours of coverage
+    out.headline = out.daysPerTank;
+    out.loadFrac = src.ratedW? (dayKW*1000)/src.ratedW : 0;
+    if(t.runW > src.ratedW) out.warnings.push({lvl:"red", msg:"Everything on at once ("+fmtW(t.runW)+") exceeds the generator's "+fmtW(src.ratedW)+" running watts. Stagger heavy loads — don't start them together."});
+    if(dayKW*1000 > src.ratedW) out.warnings.push({lvl:"red", msg:"Your daily energy can't be delivered in "+runHrs+" run-hours — the average load while running ("+fmtW(dayKW*1000)+") tops the rated output. Run more hours or shed loads."});
+    if(t.peakW > src.surgeW) out.warnings.push({lvl:"red", msg:"Starting surge ("+fmtW(t.peakW)+") exceeds the generator's "+fmtW(src.surgeW)+" peak watts — a motor starting under load can trip it offline."});
+    else if(t.peakW > src.ratedW) out.warnings.push({lvl:"warn", msg:"Starting surge ("+fmtW(t.peakW)+") is above running watts but inside the "+fmtW(src.surgeW)+" peak rating — fine for short starts."});
+    if(out.loadFrac>0.85) out.warnings.push({lvl:"warn", msg:"Running above 85% average load burns fuel fast and is hard on the engine. Shed a big load if you can."});
+    if(out.daysPerTank<1) out.warnings.push({lvl:"warn", msg:"One tank won't get you through a full day at this usage — plan refills and spare fuel."});
+  } else {
+    out.kind="bat";
+    out.usableWh = src.wh*(src.dod/100)*(src.eff/100);
+    out.avgW = t.avgW;
+    let solarWh = 0;
+    if(src.solarW>0 && src.sunHrs>0) solarWh = src.solarW*src.sunHrs*0.80;
+    out.solarWh = solarWh;
+    const netWh = t.dailyWh - solarWh;
+    out.netWh = netWh;
+    if(netWh<=0){
+      out.indefinite = true;
+      out.runtimeHrs = Infinity;
+      const nightWh = t.dailyWh * (24-Math.min(24,src.sunHrs))/24;
+      out.nightOK = nightWh <= out.usableWh;
+      out.nightWh = nightWh;
+    } else {
+      out.runtimeHrs = out.usableWh/netWh*24;
+    }
+    out.headline = out.runtimeHrs/24;
+    if(t.runW > src.invW) out.warnings.push({lvl:"red", msg:"Everything on at once ("+fmtW(t.runW)+") exceeds the inverter's "+fmtW(src.invW)+" output — it will shut down on overload."});
+    if(t.peakW > src.invSurgeW) out.warnings.push({lvl:"red", msg:"Starting surge ("+fmtW(t.peakW)+") exceeds the inverter's "+fmtW(src.invSurgeW)+" surge rating — motor starts may trip it."});
+    else if(t.peakW > src.invW) out.warnings.push({lvl:"warn", msg:"Starting surge ("+fmtW(t.peakW)+") is above continuous output but inside the surge rating — normal for brief motor starts."});
+    if(!out.indefinite && out.runtimeHrs<12) out.warnings.push({lvl:"warn", msg:"Less than 12 hours of coverage — fine for an evening outage, thin for an overnight one. Shed loads or add capacity."});
+    if(out.indefinite && !out.nightOK) out.warnings.push({lvl:"warn", msg:"Solar covers the day, but the battery alone can't cover the night at this usage ("+fmtWh(out.nightWh)+" needed after dark vs "+fmtWh(out.usableWh)+" usable). Shed evening loads."});
+  }
+  return out;
+}
+/* Shed-first: order = optional first, then comfort (essential only as last
+   resort), biggest daily energy first inside each tier. Returns the steps
+   needed to reach the target, each with the resulting headline runtime. */
+function shedPlan(p, targetDays){
+  const priRank = {optional:0, comfort:1, essential:2};
+  const cands = p.loads.map((L,i)=>({i, L, wh:(L.run*(L.duty/100)*L.hrs*(L.qty||1))}))
+    .sort((a,b)=> priRank[a.L.pri]-priRank[b.L.pri] || b.wh-a.wh);
+  const steps=[]; const removed=new Set();
+  const trial = JSON.parse(JSON.stringify(p));
+  let cur = compute(trial);
+  if(cur.headline>=targetDays) return {steps, reached:true, final:cur};
+  for(const c of cands){
+    if(c.L.pri==="essential") break;                 // never auto-suggest shedding essentials
+    removed.add(c.i);
+    trial.loads = p.loads.filter((_,idx)=>!removed.has(idx));
+    cur = compute(trial);
+    steps.push({name:c.L.name, qty:c.L.qty||1, wh:c.wh, headline:cur.headline, runtimeHrs:cur.runtimeHrs});
+    if(cur.headline>=targetDays) return {steps, reached:true, final:cur};
+  }
+  return {steps, reached:false, final:cur};
+}
+/* ================= formatting ================= */
+function fmtW(w){ return w>=1000 ? (Math.round(w/100)/10).toLocaleString()+" kW" : Math.round(w)+" W"; }
+function fmtWh(wh){ return wh>=1000 ? (Math.round(wh/100)/10).toLocaleString()+" kWh" : Math.round(wh)+" Wh"; }
+function fmtHrs(h){
+  if(!isFinite(h)) return "∞";
+  if(h<1) return Math.round(h*60)+" min";
+  if(h<48) return (Math.round(h*10)/10)+" h";
+  return (Math.round(h/24*10)/10)+" days";
+}
+function fmtDays(d){ if(!isFinite(d)) return "∞"; return d<1 ? Math.round(d*24)+" h" : (Math.round(d*10)/10)+" days"; }
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let toastT=null;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2400); }
+</script>
+
+<script>
+/* ================= Navigation ================= */
+let curView = "home";
+function goto(v){
+  curView = v;
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active", s.id==="view-"+v));
+  document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("on", b.dataset.goto===v));
+  window.scrollTo(0,0);
+  if(v==="home") renderHome();
+  if(v==="loads") renderLoads();
+  if(v==="power") fillPower();
+  if(v==="plan") renderPlan();
+  if(v==="more") renderMore();
+}
+document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click", ()=>goto(b.dataset.goto)));
+
+/* ================= Home ================= */
+function renderHome(){
+  const p = prof(), c = compute(p);
+  $("hdrProfile").textContent = p.name;
+  $("stLoads").textContent = c.t.count;
+  $("stAvgW").textContent = p.loads.length? fmtW(c.t.avgW) : "—";
+  $("stPeakW").textContent = p.loads.length? fmtW(c.t.peakW) : "—";
+  $("stDailyWh").textContent = p.loads.length? fmtWh(c.t.dailyWh) : "—";
+  const hw = $("homeWarn"); hw.innerHTML = "";
+  c.warnings.slice(0,2).forEach(w=>{
+    const d=document.createElement("div"); d.className="warnbox"+(w.lvl==="red"?" red":"");
+    d.innerHTML="<b>"+(w.lvl==="red"?"⚠ Problem: ":"Heads up: ")+"</b>"+esc(w.msg); hw.appendChild(d);
+  });
+  const pill=$("heroPill"), barW=$("heroBarWrap"), bar=$("heroBar"), cap=$("heroBarCap");
+  if(!p.source.set){
+    $("heroSrcName").textContent = "No power source yet";
+    $("heroRuntime").textContent = "—"; $("heroUnit").textContent = "";
+    $("heroSub").textContent = "Add your loads and a power source to see how long you can run.";
+    pill.style.display="none"; barW.style.display="none"; cap.textContent=""; return;
+  }
+  $("heroSrcName").textContent = (p.source.kind==="gen" ? "Generator · " : "Battery · ") + (p.source.name || (p.source.kind==="gen" ? fmtW(p.source.ratedW)+" generator" : fmtWh(p.source.wh)));
+  if(c.empty){
+    $("heroRuntime").textContent="—"; $("heroUnit").textContent="";
+    $("heroSub").textContent="This plan has no loads yet — add what you need to run.";
+    pill.style.display="none"; barW.style.display="none"; cap.textContent=""; return;
+  }
+  if(c.kind==="gen"){
+    if(c.daysPerTank>=1){ $("heroRuntime").textContent = Math.round(c.daysPerTank*10)/10; $("heroUnit").textContent="days per tank"; }
+    else { $("heroRuntime").textContent = Math.round(c.hrsPerTank*10)/10; $("heroUnit").textContent="hours per tank"; }
+    $("heroSub").textContent = "≈ "+fmtHrs(c.hrsPerTank)+" of runtime per tank · "+(Math.round(c.fuelPerDay*10)/10)+" gal/day · "+(Math.round(c.fuel72*10)/10)+" gal covers 72 h";
+    barW.style.display="block"; barW.className="bar"+(c.loadFrac>1?" over":c.loadFrac>0.85?" warn":"");
+    bar.style.width = Math.min(100, Math.round(c.loadFrac*100))+"%";
+    cap.textContent = "Average load while running: "+Math.round(c.loadFrac*100)+"% of rated watts (fuel burn follows load, ±15%)";
+  } else {
+    if(c.indefinite){ $("heroRuntime").textContent="∞"; $("heroUnit").textContent="solar covers the day"; }
+    else if(c.runtimeHrs>=48){ $("heroRuntime").textContent=Math.round(c.runtimeHrs/24*10)/10; $("heroUnit").textContent="days of coverage"; }
+    else { $("heroRuntime").textContent=Math.round(c.runtimeHrs*10)/10; $("heroUnit").textContent="hours of coverage"; }
+    $("heroSub").textContent = fmtWh(c.usableWh)+" usable of "+fmtWh(p.source.wh)+" nameplate"+(c.solarWh>0 ? " · solar adds ≈ "+fmtWh(c.solarWh)+"/day" : "");
+    barW.style.display="block"; const frac = c.usableWh? c.t.dailyWh/c.usableWh : 0;
+    barW.className="bar"+(frac>1?" over":frac>0.7?" warn":"");
+    bar.style.width = Math.min(100, Math.round(frac*100))+"%";
+    cap.textContent = "One full charge covers "+Math.round(frac*100)+"% of a day's energy at your usage pattern";
+  }
+  const hasRed = c.warnings.some(w=>w.lvl==="red");
+  pill.style.display="inline-block";
+  pill.className = "pill "+(hasRed?"over":c.warnings.length?"tight":"ok");
+  pill.textContent = hasRed? "Overloaded — see Plan" : c.warnings.length? "Workable — check the warnings" : "Plan looks solid";
+}
+
+/* ================= Loads ================= */
+function renderLoads(){
+  const p = prof(), box = $("loadList");
+  if(!p.loads.length){ box.innerHTML = '<p class="small muted" style="margin:6px 0">No loads yet. Add the fridge first — it drives every plan.</p>'; return; }
+  box.innerHTML = "";
+  p.loads.forEach((L,i)=>{
+    const wh = L.run*(L.duty/100)*L.hrs*(L.qty||1);
+    const row = document.createElement("div"); row.className="loadrow";
+    row.innerHTML = '<div style="flex:1;min-width:0"><div class="nm">'+esc(L.name)+'</div>'+
+      '<div class="caption">'+fmtW(L.run)+' run'+(L.surge>L.run?' · '+fmtW(L.surge)+' surge':'')+' · duty '+L.duty+'% · '+L.hrs+' h/day → <b>'+fmtWh(wh)+'/day</b></div>'+
+      '<div style="margin-top:4px"><span class="tag '+(L.pri==="essential"?"ess":"")+'">'+L.pri+'</span></div></div>'+
+      '<div class="qtyctrl"><button data-q="-1" aria-label="Less">−</button><span class="q">'+(L.qty||1)+'</span><button data-q="1" aria-label="More">+</button></div>';
+    row.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click", ev=>{
+      ev.stopPropagation();
+      L.qty = Math.max(0,(L.qty||1)+parseInt(b.dataset.q,10));
+      if(L.qty===0){ p.loads.splice(i,1); toast("Removed "+L.name); }
+      save(); renderLoads();
+    }));
+    row.addEventListener("click", ()=>openEdit(i));
+    box.appendChild(row);
+  });
+}
+function renderLib(){
+  const box=$("libList"); box.innerHTML="";
+  const cats=[]; LIB.forEach(a=>{ if(!cats.includes(a.cat)) cats.push(a.cat); });
+  cats.forEach(cat=>{
+    const h=document.createElement("div"); h.className="caption"; h.style.margin="10px 0 6px"; h.textContent=cat.toUpperCase(); box.appendChild(h);
+    LIB.filter(a=>a.cat===cat).forEach(a=>{
+      const locked = a.pro && !isPro();
+      const b=document.createElement("button"); b.className="libitem";
+      b.innerHTML='<div style="flex:1"><div class="nm">'+esc(a.n)+(a.pro?' <span class="tag pro">PRO</span>':'')+'</div>'+
+        '<div class="caption">'+a.run+' W typical ('+a.lo+'–'+a.hi+')'+(a.surge>a.run?' · '+a.surge+' W surge':'')+' · duty '+a.duty+'%</div></div>'+
+        '<div style="font-size:20px;color:var(--brand)">'+(locked?"🔒":"+ ")+'</div>';
+      b.addEventListener("click", ()=>{
+        if(locked){ closeSheet("libSheet"); goto("more"); toast("That load is in the Pro library"); return; }
+        addFromLib(a);
+      });
+      box.appendChild(b);
+    });
+  });
+}
+function addFromLib(a){
+  const p=prof();
+  const ex = p.loads.find(L=>L.lid===a.id);
+  if(ex){ ex.qty=(ex.qty||1)+1; toast("Added another "+a.n); }
+  else { p.loads.push({lid:a.id, name:a.n, qty:1, run:a.run, surge:a.surge, duty:a.duty, hrs:a.hrs, pri:a.pri}); toast("Added "+a.n); }
+  save(); closeSheet("libSheet"); renderLoads();
+}
+/* ---- edit sheet ---- */
+let editIdx = -1, editIsNew = false;
+function openEdit(i, preset){
+  editIdx = i; editIsNew = !!preset;
+  const L = preset || prof().loads[i];
+  $("editTitle").textContent = preset? "Custom appliance" : "Edit load";
+  $("eName").value=L.name||""; $("eRun").value=L.run; $("eSurge").value=L.surge;
+  $("eDuty").value=L.duty; $("eHrs").value=L.hrs; $("ePri").value=L.pri||"comfort";
+  $("btnEditDelete").style.display = preset? "none":"block";
+  $("editSheet").classList.add("open");
+}
+function closeSheet(id){ $(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(el=>el.addEventListener("click", ()=>closeSheet(el.dataset.close)));
+$("btnAddLib").addEventListener("click", ()=>{ renderLib(); $("libSheet").classList.add("open"); });
+$("btnAddCustom").addEventListener("click", ()=>openEdit(-1, {name:"", run:100, surge:100, duty:100, hrs:4, pri:"comfort", qty:1, custom:true}));
+$("btnEditSave").addEventListener("click", ()=>{
+  const name = $("eName").value.trim() || "Appliance";
+  const vals = {name, run:Math.max(0,+$("eRun").value||0), surge:Math.max(0,+$("eSurge").value||0),
+    duty:Math.min(100,Math.max(1,+$("eDuty").value||100)), hrs:Math.min(24,Math.max(0,+$("eHrs").value||0)), pri:$("ePri").value};
+  if(vals.surge<vals.run) vals.surge=vals.run;
+  const p=prof();
+  if(editIsNew){ p.loads.push(Object.assign({qty:1, custom:true}, vals)); }
+  else { Object.assign(p.loads[editIdx], vals); }
+  save(); closeSheet("editSheet"); renderLoads(); toast("Saved");
+});
+$("btnEditDelete").addEventListener("click", ()=>{
+  if(editIdx>=0){ const n=prof().loads[editIdx].name; prof().loads.splice(editIdx,1); save(); }
+  closeSheet("editSheet"); renderLoads(); toast("Removed");
+});
+
+/* ================= Power form ================= */
+let srcKind = "gen";
+function setKind(k){
+  srcKind = k;
+  document.querySelectorAll("#srcSeg button").forEach(b=>b.classList.toggle("on", b.dataset.kind===k));
+  $("genForm").style.display = k==="gen"? "block":"none";
+  $("batForm").style.display = k==="bat"? "block":"none";
+}
+document.querySelectorAll("#srcSeg button").forEach(b=>b.addEventListener("click", ()=>setKind(b.dataset.kind)));
+$("bChem").addEventListener("change", ()=>{
+  const c=$("bChem").value; if(c!=="custom") $("bDod").value = CHEM[c].dod;
+});
+function fillPower(){
+  const s = prof().source; setKind(s.kind||"gen");
+  $("gName").value=s.name||""; $("gType").value=s.genType||"inverter"; $("gFuel").value=s.fuel||"gasoline";
+  $("gRated").value=s.ratedW; $("gSurge").value=s.surgeW; $("gTank").value=s.tankGal;
+  $("gRunHrs").value=s.runHrs; $("gPrice").value=s.price;
+  $("bName").value=s.name||""; $("bWh").value=s.wh; $("bChem").value=s.chem||"lfp";
+  $("bInv").value=s.invW; $("bInvSurge").value=s.invSurgeW; $("bDod").value=s.dod; $("bEff").value=s.eff;
+  $("bSolarW").value=s.solarW; $("bSunHrs").value=s.sunHrs;
+}
+$("btnSaveSrc").addEventListener("click", ()=>{
+  const s = prof().source; s.kind = srcKind; s.set = true;
+  if(srcKind==="gen"){
+    s.name=$("gName").value.trim(); s.genType=$("gType").value; s.fuel=$("gFuel").value;
+    s.ratedW=Math.max(0,+$("gRated").value||0); s.surgeW=Math.max(s.ratedW,+$("gSurge").value||0);
+    s.tankGal=Math.max(0,+$("gTank").value||0); s.runHrs=Math.min(24,Math.max(1,+$("gRunHrs").value||24));
+    s.price=Math.max(0,+$("gPrice").value||0);
+  } else {
+    s.name=$("bName").value.trim(); s.wh=Math.max(0,+$("bWh").value||0); s.chem=$("bChem").value;
+    s.invW=Math.max(0,+$("bInv").value||0); s.invSurgeW=Math.max(s.invW,+$("bInvSurge").value||0);
+    s.dod=Math.min(100,Math.max(10,+$("bDod").value||90)); s.eff=Math.min(100,Math.max(50,+$("bEff").value||88));
+    s.solarW=Math.max(0,+$("bSolarW").value||0); s.sunHrs=Math.min(14,Math.max(0,+$("bSunHrs").value||0));
+  }
+  save(); toast("Power source saved"); goto("home");
+});
+</script>
+
+<script>
+/* ================= Plan ================= */
+let shedTarget = 2; // days
+function kv(k,v){ return '<div class="kv"><span class="muted">'+k+'</span><b>'+v+'</b></div>'; }
+function renderPlan(){
+  const p = prof(), c = compute(p);
+  $("planFor").textContent = p.name+" · "+(p.source.set? (p.source.kind==="gen"? "Generator: "+(p.source.name||fmtW(p.source.ratedW)) : "Battery: "+(p.source.name||fmtWh(p.source.wh))) : "no power source saved yet");
+  const body = $("planBody"); body.innerHTML="";
+  if(!p.source.set){ body.innerHTML='<div class="card"><h3>Start with your power source</h3><p class="small muted" style="margin-top:6px">Save a generator or battery station under Power, and this page turns your loads into a runtime plan.</p></div>'; return; }
+  if(c.empty){ body.innerHTML='<div class="card"><h3>No loads yet</h3><p class="small muted" style="margin-top:6px">Add what you need to run under Loads.</p></div>'; return; }
+  let html = '<div class="card"><h3>The numbers</h3><div style="height:6px"></div>';
+  html += kv("Energy your plan uses per day", fmtWh(c.t.dailyWh));
+  html += kv("Average load (24 h pattern)", fmtW(c.t.avgW));
+  html += kv("Everything on at once", fmtW(c.t.runW));
+  html += kv("Worst starting surge", fmtW(c.t.peakW));
+  if(c.kind==="gen"){
+    html += kv("Runtime per tank", fmtHrs(c.hrsPerTank)+" ("+(Math.round(c.daysPerTank*10)/10)+" days at "+c.runHrs+" h/day)");
+    html += kv("Fuel per day", (Math.round(c.fuelPerDay*10)/10)+" gal ("+(Math.round(c.gphLo*100)/100)+"–"+(Math.round(c.gphHi*100)/100)+" gal/h burn)");
+    html += kv("Fuel for 72 hours", (Math.round(c.fuel72*10)/10)+" gal · "+Math.max(0,Math.ceil(c.fuel72/p.source.tankGal)-1)+" refills");
+    if(isPro()){
+      html += kv("Fuel cost per day", "$"+c.costDay.toFixed(2));
+      html += kv("Fuel cost for 72 hours", "$"+c.cost72.toFixed(2));
+    } else {
+      html += '<div class="kv"><span class="muted">Fuel cost projections</span><b>🔒 Pro</b></div>';
+    }
+  } else {
+    html += kv("Usable energy (after DoD + inverter losses)", fmtWh(c.usableWh)+" of "+fmtWh(p.source.wh));
+    if(c.indefinite){
+      html += kv("Runtime", "Indefinite while the sun shines");
+      html += kv("Night coverage from battery alone", fmtWh(c.nightWh)+" needed · "+(c.nightOK?"covered ✓":"NOT covered ✗"));
+    } else {
+      html += kv("Runtime", fmtHrs(c.runtimeHrs));
+    }
+    if(c.solarWh>0) html += kv("Solar harvest per day", "≈ "+fmtWh(c.solarWh)+" (panels × sun hours × 80%)");
+  }
+  html += "</div>";
+  if(c.warnings.length){
+    html += '<div class="card"><h3>Warnings</h3><div style="height:6px"></div>'+c.warnings.map(w=>'<div class="warnbox'+(w.lvl==="red"?" red":"")+'" style="margin-bottom:8px">'+esc(w.msg)+"</div>").join("")+"</div>";
+  }
+  // Shed-first planner
+  html += '<div class="card"><h3>Shed-first planner</h3><p class="small muted" style="margin:6px 0">Hit a target runtime by dropping loads in the right order: optional first, biggest energy users first, essentials never suggested.</p>';
+  if(isPro()){
+    html += '<div class="chips" id="shedChips">'+[1,2,3].map(d=>'<button class="chip'+(shedTarget===d?" on":"")+'" data-shed="'+d+'">Target: '+d*24+' h</button>').join("")+"</div><div id='shedOut'></div>";
+  } else {
+    html += '<p class="small">🔒 The shed-first planner is part of Pro — along with fuel-cost projections and the printable plan.</p><button class="btn primary block" id="shedUnlock">See Pro</button>';
+  }
+  html += "</div>";
+  body.innerHTML = html;
+  const su=$("shedUnlock"); if(su) su.addEventListener("click", ()=>goto("more"));
+  document.querySelectorAll("[data-shed]").forEach(b=>b.addEventListener("click", ()=>{ shedTarget=parseInt(b.dataset.shed,10); renderPlan(); }));
+  if(isPro()) renderShed();
+  $("exportNote").textContent = isPro()? "Saves an HTML plan you can print or share from your files." : "🔒 Printable export is a Pro feature — the free plan above is fully yours, forever.";
+}
+function renderShed(){
+  const out=$("shedOut"); if(!out) return;
+  const p=prof(), res=shedPlan(p, shedTarget), c=compute(p);
+  if(c.headline>=shedTarget){ out.innerHTML='<p class="small">✓ You already beat '+shedTarget*24+' h ('+fmtDays(c.headline)+'). Nothing to shed.</p>'; return; }
+  if(!res.steps.length){ out.innerHTML='<p class="small">Nothing optional or comfort left to shed — the rest is essentials, and the planner won\'t suggest those. Add capacity or accept '+fmtDays(c.headline)+'.</p>'; return; }
+  let html = res.steps.map((s,i)=>'<div class="shedstep"><div class="shednum">'+(i+1)+'</div><div style="flex:1"><b>Drop: '+esc(s.name)+(s.qty>1?" ×"+s.qty:"")+'</b><div class="caption">saves '+fmtWh(s.wh)+'/day → runtime becomes <b>'+fmtDays(s.headline)+'</b></div></div></div>').join("");
+  html += '<p class="small" style="margin-top:8px">'+(res.reached? "✓ That gets you to "+fmtDays(res.final.headline)+" — past the "+shedTarget*24+" h target." : "Even shedding all of that, you land at "+fmtDays(res.final.headline)+" — short of "+shedTarget*24+" h. The remaining loads are essentials; the honest fix is more capacity or more fuel.")+"</p>";
+  out.innerHTML = html;
+}
+/* ---- export ---- */
+$("btnExport").addEventListener("click", ()=>{
+  if(!isPro()){ goto("more"); toast("Printable export is part of Pro"); return; }
+  const p=prof(), c=compute(p);
+  const rows = p.loads.map(L=>"<tr><td>"+esc(L.name)+"</td><td>"+(L.qty||1)+"</td><td>"+L.run+" W</td><td>"+L.surge+" W</td><td>"+L.duty+"%</td><td>"+L.hrs+" h</td><td>"+Math.round(L.run*(L.duty/100)*L.hrs*(L.qty||1))+" Wh</td></tr>").join("");
+  const warn = c.warnings.map(w=>"<li>"+esc(w.msg)+"</li>").join("");
+  const srcLine = p.source.kind==="gen"
+    ? "Generator: "+esc(p.source.name||"")+" · "+p.source.ratedW+" W rated / "+p.source.surgeW+" W surge · "+p.source.tankGal+" gal "+p.source.fuel+" · runs "+c.runHrs+" h/day · ≈"+fmtHrs(c.hrsPerTank)+" per tank · "+(Math.round(c.fuel72*10)/10)+" gal for 72 h"
+    : "Battery: "+esc(p.source.name||"")+" · "+p.source.wh+" Wh · usable "+Math.round(c.usableWh)+" Wh · runtime "+(c.indefinite?"indefinite with solar":fmtHrs(c.runtimeHrs));
+  const doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Outage Plan — '+esc(p.name)+'</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#111}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px 8px;text-align:left;font-size:13px}h1{font-size:22px}h2{font-size:16px;margin-top:24px}.muted{color:#555}</style></head><body>'+
+    "<h1>Outage Plan — "+esc(p.name)+"</h1><p class='muted'>Generated by Blackout Power Planner · "+new Date().toLocaleDateString()+"</p>"+
+    "<h2>Power source</h2><p>"+srcLine+"</p>"+
+    "<h2>Loads ("+fmtWh(c.t.dailyWh)+" per day)</h2><table><tr><th>Load</th><th>Qty</th><th>Run</th><th>Surge</th><th>Duty</th><th>Hrs/day</th><th>Energy</th></tr>"+rows+"</table>"+
+    (warn? "<h2>Warnings</h2><ul>"+warn+"</ul>":"")+
+    "<h2>Generator safety</h2><p>Outdoors only, at least 20 ft from the house, exhaust away from openings. Never in a garage or enclosed space. Battery CO alarms on every level. Cool before refueling. (CPSC / CDC guidance.)</p>"+
+    "<p class='muted'>Planning estimates from published manufacturer and DOE figures. Appliance labels and equipment manuals take precedence.</p></body></html>";
+  const fname = "blackout-plan-"+p.name.replace(/[^A-Za-z0-9]+/g,"-").toLowerCase()+".html";
+  if(window.AndroidBridge && AndroidBridge.saveTextFile){ AndroidBridge.saveTextFile(fname, doc); }
+  else {
+    const blob = new Blob([doc], {type:"text/html"}); const a=document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+  }
+});
+
+/* ================= More / profiles / pro ================= */
+function renderMore(){
+  renderProfiles(); renderPro();
+  $("themeToggle").textContent = S.theme==="light"? "On":"Off";
+  $("themeToggle").classList.toggle("on", S.theme==="light");
+}
+function renderProfiles(){
+  const box=$("profileList"); box.innerHTML="";
+  S.profiles.forEach(pr=>{
+    const d=document.createElement("div"); d.className="rowflex"; d.style.padding="8px 0"; d.style.borderBottom="1px solid var(--outline)";
+    d.innerHTML='<div style="flex:1"><b>'+esc(pr.name)+'</b><div class="caption">'+pr.loads.length+' loads · '+(pr.source.set? (pr.source.kind==="gen"?"generator":"battery") : "no source yet")+'</div></div>'+
+      (pr.id===S.active? '<span class="pill ok">ACTIVE</span>' : '<button class="chip" data-sw="'+pr.id+'">Use</button>')+
+      (S.profiles.length>1 && pr.id!==S.active? ' <button class="chip" data-del="'+pr.id+'">Delete</button>':"");
+    box.appendChild(d);
+  });
+  box.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click", ()=>{ S.active=b.dataset.sw; save(); renderMore(); renderHome(); toast("Switched profile"); }));
+  box.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click", ()=>{
+    if(b.dataset.arm){ S.profiles = S.profiles.filter(x=>x.id!==b.dataset.del); save(); renderMore(); }
+    else { b.dataset.arm="1"; b.textContent="Sure?"; setTimeout(()=>{ b.dataset.arm=""; b.textContent="Delete"; }, 2600); }
+  }));
+}
+$("btnNewProfile").addEventListener("click", ()=>{
+  if(!isPro() && S.profiles.length>=1){ goto("more"); toast("Unlimited profiles are part of Pro"); renderPro(); document.getElementById("proCard").scrollIntoView(); return; }
+  const name = "Home "+(S.profiles.length+1);
+  const np = newProfile(name); np.loads=[]; S.profiles.push(np); S.active=np.id; save(); renderMore(); toast("New profile created — add its loads");
+});
+function renderPro(){
+  const owned = isPro();
+  $("hdrPro").textContent = owned? "PRO ✓" : "PRO · $0.99";
+  $("hdrPro").classList.toggle("owned", owned);
+  const b = window.__billing || {status:"unknown"};
+  if(owned){ $("proStatus").innerHTML="✓ <b>Pro is unlocked on this device.</b> Every profile, the full library, cost projections, the shed planner and printable export are yours."; }
+  else { $("proStatus").textContent = "One-time unlock — $0.99, no subscription, ever. Free keeps one full home profile and all the core math."; }
+  const buy=$("btnBuy"), note=$("billingNote");
+  if(owned){ buy.style.display="none"; $("btnRestore").style.display="none"; note.textContent=""; return; }
+  buy.style.display="block"; $("btnRestore").style.display="block";
+  if(!window.BillingBridge){ buy.textContent="Unlock Pro — $0.99"; note.textContent="Purchases run through the App Store in the App Store version of the app."; }
+  else if(b.status==="ready"){ buy.textContent="Unlock Pro — "+(b.price||"$0.99"); note.textContent="One-time purchase through the App Store. Restores free on your other devices."; }
+  else if(b.status==="unavailable"){ buy.textContent="Unlock Pro — $0.99"; note.textContent="App Store billing isn't reachable on this device right now, so the button can't complete a purchase yet. Nothing is faked: when App Store billing is live (App Store release), this same button checks out for real. Your free plan has no load or math limits."; }
+  else { buy.textContent="Unlock Pro — $0.99"; note.textContent="Checking App Store billing…"; }
+}
+$("hdrPro").addEventListener("click", ()=>{ if(!isPro()) goto("more"); });
+$("btnBuy").addEventListener("click", ()=>{
+  if(isPro()) return;
+  if(window.BillingBridge && window.__billing && window.__billing.status==="ready"){ BillingBridge.buy(); }
+  else if(window.BillingBridge){ BillingBridge.refresh(); toast("App Store billing isn't available on this device yet"); }
+  else toast("Available in the App Store version");
+});
+$("btnRestore").addEventListener("click", ()=>{
+  if(window.BillingBridge){ BillingBridge.restore(); toast("Checking your purchases…"); }
+  else toast("Restores happen automatically in the App Store version");
+});
+$("themeToggle").addEventListener("click", ()=>{
+  S.theme = S.theme==="light"? "dark":"light"; applyTheme(); save(); renderMore();
+});
+function applyTheme(){ document.documentElement.dataset.theme = S.theme==="light"? "light":""; if(S.theme!=="light") delete document.documentElement.dataset.theme; }
+let resetArmed=false;
+$("btnReset").addEventListener("click", ()=>{
+  if(!resetArmed){ resetArmed=true; $("btnReset").textContent="Tap again to erase everything"; setTimeout(()=>{resetArmed=false; $("btnReset").textContent="Erase all my data";},3000); return; }
+  localStorage.removeItem(LSKEY); S=null; load(); applyTheme(); goto("home"); toast("All data erased");
+});
+
+/* ================= Math docs ================= */
+const MATHDOCS = [
+ ["Fuel burn follows load — never a flat rate","A generator's fuel use is modeled as gal/hr = a × rated kW + b × load kW (gasoline), with a=0.031, b=0.126 for inverter generators and a=0.048, b=0.130 for conventional fixed-RPM units — a published fit to Honda and Champion manufacturer figures. Check it against Honda's own spec sheet for the EU2200i (0.95 gal tank): at its 1,800 W rated load Honda lists 3.2 h of runtime = 0.297 gal/h; the model says 0.283. At quarter load Honda lists 8.1 h = 0.117 gal/h; the model says 0.113. Propane and diesel scale by energy content (U.S. EIA BTU/gal): propane ×1.31 gallons, diesel ×0.80. The app shows a ±15% band — altitude, temperature, engine wear and fuel quality all move the real number."],
+ ["Battery runtime uses usable energy","Runtime = nameplate Wh × depth of discharge × inverter efficiency ÷ your average load. Defaults: LiFePO₄ 90% DoD, lithium-ion 80%, lead-acid 50% (the long-standing 50% rule for lead-acid life), inverter efficiency 88%. The naive Wh ÷ W shortcut overstates runtime by 25–50% on real stations — that's the lie this app exists to kill. Edit the percentages if your manufacturer publishes its own."],
+ ["Duty cycles: a fridge is not a 24-hour load","Following the U.S. DOE's guidance, cycling loads only draw their rated watts part of the time: DOE estimates a refrigerator actually runs about a third of the hours it's plugged in (this app uses 40% to stay conservative). Pumps, furnaces and A/C compressors get duty cycles the same way. Daily energy = watts × duty × hours — that's what drains a battery or a fuel tank."],
+ ["Surge: the watts that trip breakers","Motors and compressors draw 2–7× their running watts for a fraction of a second at startup (DOE notes a motor meter reads ~3× in its first second). The app's peak figure = everything running + the single largest surge extra — one motor starting at a time. If peak tops your source's surge rating, the plan warns you before the outage does."],
+ ["Solar credit, honestly derated","Solar harvest = panel watts × sun hours × 0.80. The 20% haircut covers heat, panel angle, wiring and charge-controller losses. If harvest covers the whole day, the app checks the night separately: energy used after dark must fit in the battery's usable capacity, or it says so."],
+ ["Sources","Appliance wattages: U.S. Department of Energy, 'Estimating Appliance and Home Electronic Energy Use' (Energy Saver) typical-wattage table, cross-checked against Southern California Edison appliance ratings. Fuel model anchors: Honda Power Equipment EU2200i published specifications; Champion Power Equipment runtime charts. Fuel energy content: U.S. Energy Information Administration BTU conversion table. Safety guidance: U.S. Consumer Product Safety Commission and CDC carbon-monoxide guidance for portable generators. Your equipment's own labels and manuals always outrank these tables."]
+];
+$("mathDocs").innerHTML = MATHDOCS.map(m=>'<details class="math"><summary>'+m[0]+'</summary><p class="small" style="margin-top:6px">'+m[1]+"</p></details>").join("");
+
+/* ================= Billing glue =================
+   Native side (BillingBridge, StoreKit 2) pushes state via
+   window.__onBilling(json). Everything degrades honestly when Play billing
+   is unreachable: no fake checkout, no dead-end button. */
+window.__billing = {status:"unknown", owned:false, price:null};
+window.__onBilling = function(json){
+  try{ const b = JSON.parse(json); window.__billing = b; if(b.owned){ S.pro = true; save(); } }catch(e){}
+  if(curView==="more") renderPro(); renderHome();
+};
+function billingKick(){
+  if(window.BillingBridge){ try{ BillingBridge.refresh(); }catch(e){} }
+}
+setTimeout(billingKick, 600);
+
+/* ================= Init ================= */
+load(); applyTheme(); renderHome();
+</script>
+</body>
+</html>
