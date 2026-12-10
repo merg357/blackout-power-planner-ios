@@ -16,3 +16,5 @@ Stage: BUILDING (advanced from NOT STARTED on 2026-12-08, ios-port-push-daily) �
 1. Set the 7 CI secrets on merg357/blackout-power-planner-ios (same set as capno-trainer-ios: ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_P8, ASC_TEAM_ID, BUILD_CERTIFICATE_BASE64, P12_PASSWORD, BUILD_PROVISION_PROFILE_BASE64 — sources: ASC .p8 + dist.p12 + p12-password.txt + the new .mobileprovision in the apple goal hidden_files).
 2. Verify compile-proof CI SUCCESS on the push-triggered run (or re-dispatch); fix until GREEN.
 3. Then: ASC app record (web UI) → pro_unlock product → signed build → TestFlight → screenshots/metadata → submit.
+
+- ASC app record CREATED 2026-12-09: **6845270486** (Blackout Power Planner, bundle com.mergifystudios.blackoutpowerplanner) — via scripted ASC web session (tunnel route, asc_create_app_tun2.py); verified by ASC API GET /v1/apps.
