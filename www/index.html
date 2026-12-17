@@ -150,7 +150,7 @@ details.math summary{cursor:pointer; font-weight:700; min-height:32px}
       <div class="name">Blackout Power Planner</div>
       <div class="sub" id="hdrProfile">My Home</div>
     </div>
-    <button class="prochip" id="hdrPro">PRO · $0.99</button>
+    <button class="prochip owned" id="hdrPro">PRO ✓</button>
   </div>
 </header>
 
@@ -285,7 +285,7 @@ details.math summary{cursor:pointer; font-weight:700; min-height:32px}
       <button class="btn block" id="btnNewProfile" style="margin-top:10px">+ New profile</button>
     </div>
     <div class="card" id="proCard">
-      <h3>Blackout Pro</h3>
+      <h3>Full edition — everything included</h3>
       <p class="small" id="proStatus" style="margin:6px 0">—</p>
       <ul class="small" style="margin:6px 0 10px 18px; padding:0">
         <li>Unlimited home profiles</li>
@@ -294,10 +294,6 @@ details.math summary{cursor:pointer; font-weight:700; min-height:32px}
         <li>Shed-first planner — what to drop, in what order, to hit your target runtime</li>
         <li>Printable outage plan export</li>
       </ul>
-      <button class="btn primary block" id="btnBuy">Unlock Pro</button>
-      <div style="height:8px"></div>
-      <button class="btn ghost block" id="btnRestore">Restore purchase</button>
-      <p class="caption" id="billingNote" style="margin-top:8px"></p>
     </div>
     <div class="card">
       <h3>How the math works</h3>
@@ -443,7 +439,7 @@ function load(){
 }
 function save(){ try{ localStorage.setItem(LSKEY, JSON.stringify(S)); }catch(e){} }
 function prof(){ return S.profiles.find(p=>p.id===S.active) || S.profiles[0]; }
-function isPro(){ return !!S.pro || (window.__billing && window.__billing.owned); }
+function isPro(){ return true; }
 
 /* ================= Engine =================
    Fuel model (published fit to Honda + Champion manufacturer figures,
@@ -852,31 +848,11 @@ $("btnNewProfile").addEventListener("click", ()=>{
   const np = newProfile(name); np.loads=[]; S.profiles.push(np); S.active=np.id; save(); renderMore(); toast("New profile created — add its loads");
 });
 function renderPro(){
-  const owned = isPro();
-  $("hdrPro").textContent = owned? "PRO ✓" : "PRO · $0.99";
-  $("hdrPro").classList.toggle("owned", owned);
-  const b = window.__billing || {status:"unknown"};
-  if(owned){ $("proStatus").innerHTML="✓ <b>Pro is unlocked on this device.</b> Every profile, the full library, cost projections, the shed planner and printable export are yours."; }
-  else { $("proStatus").textContent = "One-time unlock — $0.99, no subscription, ever. Free keeps one full home profile and all the core math."; }
-  const buy=$("btnBuy"), note=$("billingNote");
-  if(owned){ buy.style.display="none"; $("btnRestore").style.display="none"; note.textContent=""; return; }
-  buy.style.display="block"; $("btnRestore").style.display="block";
-  if(!window.BillingBridge){ buy.textContent="Unlock Pro — $0.99"; note.textContent="Purchases run through the App Store in the App Store version of the app."; }
-  else if(b.status==="ready"){ buy.textContent="Unlock Pro — "+(b.price||"$0.99"); note.textContent="One-time purchase through the App Store. Restores free on your other devices."; }
-  else if(b.status==="unavailable"){ buy.textContent="Unlock Pro — $0.99"; note.textContent="App Store billing isn't reachable on this device right now, so the button can't complete a purchase yet. Nothing is faked: when App Store billing is live (App Store release), this same button checks out for real. Your free plan has no load or math limits."; }
-  else { buy.textContent="Unlock Pro — $0.99"; note.textContent="Checking App Store billing…"; }
+  $("hdrPro").textContent = "PRO ✓";
+  $("hdrPro").classList.add("owned");
+  $("proStatus").innerHTML = "✓ <b>Everything is included.</b> Every profile, the full library, cost projections, the shed planner and printable export are yours. No in-app purchases, nothing held back.";
 }
 $("hdrPro").addEventListener("click", ()=>{ if(!isPro()) goto("more"); });
-$("btnBuy").addEventListener("click", ()=>{
-  if(isPro()) return;
-  if(window.BillingBridge && window.__billing && window.__billing.status==="ready"){ BillingBridge.buy(); }
-  else if(window.BillingBridge){ BillingBridge.refresh(); toast("App Store billing isn't available on this device yet"); }
-  else toast("Available in the App Store version");
-});
-$("btnRestore").addEventListener("click", ()=>{
-  if(window.BillingBridge){ BillingBridge.restore(); toast("Checking your purchases…"); }
-  else toast("Restores happen automatically in the App Store version");
-});
 $("themeToggle").addEventListener("click", ()=>{
   S.theme = S.theme==="light"? "dark":"light"; applyTheme(); save(); renderMore();
 });
@@ -903,10 +879,7 @@ $("mathDocs").innerHTML = MATHDOCS.map(m=>'<details class="math"><summary>'+m[0]
    window.__onBilling(json). Everything degrades honestly when Play billing
    is unreachable: no fake checkout, no dead-end button. */
 window.__billing = {status:"unknown", owned:false, price:null};
-window.__onBilling = function(json){
-  try{ const b = JSON.parse(json); window.__billing = b; if(b.owned){ S.pro = true; save(); } }catch(e){}
-  if(curView==="more") renderPro(); renderHome();
-};
+window.__onBilling = function(json){};
 function billingKick(){
   if(window.BillingBridge){ try{ BillingBridge.refresh(); }catch(e){} }
 }
